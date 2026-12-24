@@ -17,3 +17,12 @@
 .move-btn b{font-size:11px;white-space:nowrap}
 @media(max-width:650px){.move-btn b{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.fighter canvas{animation:none}.move-btn{transition:none}}
+
+/* Seleção de modos */
+.mode-select{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.mode-card{display:grid;gap:7px;text-align:left;padding:14px;background:#151b29;color:#fff;border:1px solid #38425c;border-radius:11px;cursor:pointer;font-family:Rajdhani}
+.mode-card b{font-size:16px;letter-spacing:.4px}.mode-card small{font-size:13px;color:var(--muted)}
+.mode-card.selected{border:2px solid var(--gold);background:#292b35;box-shadow:0 0 0 2px #f5c45c25}
+.mode-card:disabled{cursor:default;opacity:.9}
+#roundNumber{font-variant-numeric:tabular-nums}
+@media(max-width:650px){.mode-select{grid-template-columns:1fr}.mode-card{padding:12px}}
