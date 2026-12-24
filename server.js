@@ -38,6 +38,7 @@ function publicState(room) {
       connected: Boolean(player.socketId)
     })),
     phase: room.phase,
+    mode: room.mode || "classic",
     round: room.round,
     action: room.action,
     maxActions: TOTAL_ACTIONS,
@@ -50,7 +51,9 @@ function publicState(room) {
     coinChooser: room.coinChooser,
     roundWinner: room.roundWinner,
     lastResult: room.lastResult,
-    winner: room.winner
+    winner: room.winner,
+    modeRound: room.action,
+    maxModeRounds: 11
   };
 }
 
@@ -187,6 +190,7 @@ io.on("connection", socket => {
         null
       ],
       phase: "lobby",
+      mode: "classic",
       round: 1,
       action: 1,
       hp: [10, 10],
@@ -233,6 +237,15 @@ io.on("connection", socket => {
     emitState(found.room);
   });
 
+  socket.on("select-mode", payload => {
+    const found = getRoomForSocket(socket.id);
+    if (!found || found.playerIndex !== 0 || found.room.phase !== "lobby") return;
+    const mode = payload && payload.mode;
+    if (!["classic", "trio"].includes(mode)) return;
+    found.room.mode = mode;
+    emitState(found.room);
+  });
+
   socket.on("start-match", () => {
     const found = getRoomForSocket(socket.id);
     if (!found || found.playerIndex !== 0) return;
@@ -243,7 +256,17 @@ io.on("connection", socket => {
     }
     room.roundWins = [0, 0];
     room.winner = null;
-    prepareRound(room, 1);
+    if (room.mode === "trio") {
+      room.round = 1;
+      room.action = 1;
+      room.scores = [0, 0];
+      room.picks = [null, null];
+      room.lastResult = null;
+      room.phase = "playing";
+      emitState(room);
+    } else {
+      prepareRound(room, 1);
+    }
   });
 
   socket.on("choose-coin-side", payload => {
@@ -273,10 +296,39 @@ io.on("connection", socket => {
     emitState(room);
   });
 
+  function finishTrioAction(room) {
+    const a = room.picks[0], b = room.picks[1];
+    const beats = {soco: "agarrao", agarrao: "defesa", defesa: "soco"};
+    const winner = a === b ? "draw" : (beats[a] === b ? 0 : 1);
+    if (winner !== "draw") room.scores[winner] += 1;
+    room.lastResult = { mode: "trio", action: room.action, moves: [a, b], winner, points: winner === "draw" ? 0 : 1 };
+    room.picks = [null, null];
+    const reachedSix = room.scores[0] >= 6 || room.scores[1] >= 6;
+    const lastRound = room.action >= 11;
+    if (reachedSix || lastRound) {
+      room.phase = "finished";
+      room.winner = room.scores[0] === room.scores[1] ? "draw" : (room.scores[0] > room.scores[1] ? 0 : 1);
+      emitState(room);
+      return;
+    }
+    room.phase = "reveal";
+    emitState(room);
+    setTimeout(() => {
+      const current = rooms.get(room.code);
+      if (!current || current.phase !== "reveal" || current.mode !== "trio") return;
+      current.action += 1;
+      current.phase = "playing";
+      current.lastResult = null;
+      emitState(current);
+    }, REVEAL_MS);
+  }
+
   socket.on("submit-move", payload => {
     const found = getRoomForSocket(socket.id);
     const move = payload && payload.move;
-    if (!found || found.room.phase !== "playing" || !MOVES.includes(move)) return;
+    if (!found || found.room.phase !== "playing") return;
+    const allowedMoves = found.room.mode === "trio" ? ["soco", "agarrao", "defesa"] : MOVES;
+    if (!allowedMoves.includes(move)) return;
     const { room, playerIndex } = found;
     if (room.picks[playerIndex] !== null) return;
 
@@ -284,7 +336,10 @@ io.on("connection", socket => {
     socket.emit("move-locked");
     // O estado público informa apenas se o jogador confirmou, nunca qual foi o movimento.
     emitState(room);
-    if (room.picks[0] !== null && room.picks[1] !== null) finishAction(room);
+    if (room.picks[0] !== null && room.picks[1] !== null) {
+      if (room.mode === "trio") finishTrioAction(room);
+      else finishAction(room);
+    }
   });
 
   socket.on("disconnect", () => {
