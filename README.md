@@ -44,3 +44,13 @@ Abra `http://localhost:3000` em dois navegadores ou dispositivos para testar os 
 - As salas ficam em memória; reiniciar o servidor encerra as partidas em andamento.
 - Esta versão ainda não possui reconexão automática após fechar a página.
 - Os personagens usam animações geométricas originais provisórias.
+
+
+## Novo modo: Soco, Agarrão e Defesa
+
+- O host escolhe o modo no lobby antes de iniciar a partida.
+- Cada rodada, os dois jogadores escolhem secretamente Soco, Agarrão ou Defesa.
+- Soco vence Agarrão; Agarrão vence Defesa; Defesa vence Soco.
+- Escolhas iguais empatam e não pontuam.
+- Cada vitória vale 1 ponto; vence quem alcançar 6 pontos primeiro.
+- A partida tem no máximo 11 rodadas. Se ninguém chegar a 6, vence quem tiver mais pontos; empate no placar final termina empatado.
