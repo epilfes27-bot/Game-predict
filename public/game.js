@@ -1,6 +1,6 @@
 const socket = io();
 const $ = id => document.getElementById(id);
-let myIndex = null, roomCode = null, isHost = false, state = null, selectedCharacter = null, locked = false;
+let myIndex = null, roomCode = null, isHost = false, state = null, selectedCharacter = null, locked = false, selectedMode = "classic";
 const characterNames = {raio:"RAIO",brutus:"BRUTUS",sombra:"SOMBRA",luna:"LUNA"};
 const colors = {raio:"#36a9e8",brutus:"#d85b55",sombra:"#48a77c",luna:"#a77bd8"};
 const moveNames = {cima:"CIMA",baixo:"BAIXO",frente:"FRENTE"};
@@ -19,6 +19,7 @@ $("joinBtn").onclick=()=>{setError("");socket.emit("join-room",{code:$("roomCode
 $("copyCode").onclick=async()=>{try{await navigator.clipboard.writeText(roomCode);toast("Código copiado!")}catch{toast("Código: "+roomCode)}};
 $("characterGrid").addEventListener("click",e=>{const card=e.target.closest("[data-character]");if(!card)return;selectedCharacter=card.dataset.character;document.querySelectorAll(".fighter-card").forEach(c=>c.classList.toggle("selected",c===card));socket.emit("choose-character",{character:selectedCharacter});});
 $("startBtn").onclick=()=>socket.emit("start-match");
+$("modeSelect").addEventListener("click",e=>{const card=e.target.closest("[data-mode]");if(!card||!isHost)return;selectedMode=card.dataset.mode;document.querySelectorAll(".mode-card").forEach(c=>c.classList.toggle("selected",c===card));$("selectedModeHint").textContent="Modo selecionado: "+(selectedMode==="trio"?"Soco, Agarrão e Defesa":"Luta Estratégica")+".";socket.emit("select-mode",{mode:selectedMode});});
 $("moveControls").addEventListener("click",e=>{const btn=e.target.closest("[data-move]");if(!btn||locked||!state)return;socket.emit("submit-move",{move:btn.dataset.move});locked=true;hide("moveControls");show("waiting");$("turnDescription").textContent="Sua escolha está protegida. Aguarde o adversário.";});
 $("coinChoiceButtons").addEventListener("click",e=>{const btn=e.target.closest("[data-side]");if(!btn||!state||state.phase!=="coin-choice"||state.coinChooser!==myIndex)return;socket.emit("choose-coin-side",{side:btn.dataset.side});hide("coinChoiceButtons");show("coinWaiting");$("coinTitle").textContent="Face escolhida!";$("coinDescription").textContent="A moeda será lançada agora.";});
 $("backLobby").onclick=()=>toast("Para sair da partida, feche esta página.");
@@ -41,6 +42,10 @@ function renderState(){
     $("p1Name").textContent=p1?.name||"Aguardando amigo...";
     $("p0Character").textContent=p0?.character?characterNames[p0.character]:"Escolhendo personagem";
     $("p1Character").textContent=p1?.character?characterNames[p1.character]:"Aguardando escolha";
+    selectedMode=state.mode||selectedMode;
+    document.querySelectorAll(".mode-card").forEach(c=>c.classList.toggle("selected",c.dataset.mode===selectedMode));
+    $("selectedModeHint").textContent="Modo selecionado: "+(selectedMode==="trio"?"Soco, Agarrão e Defesa":"Luta Estratégica")+".";
+    document.querySelectorAll(".mode-card").forEach(c=>c.disabled=!isHost);
     $("startBtn").disabled=!(isHost&&p0?.character&&p1?.character);
     $("startBtn").textContent=isHost?"Iniciar partida":"Aguardando o host iniciar";
     $("lobbyStatus").textContent=(!p1?"Compartilhe o código com seu amigo.":(p0?.character&&p1?.character?"Os dois estão prontos!":"Os dois jogadores devem escolher um personagem."));
@@ -51,6 +56,8 @@ function renderState(){
 }
 function renderGame(){
   const p0=state.players[0],p1=state.players[1];
+  if(state.mode==="trio"){renderTrioGame();return;}
+  $("coinPanel").classList.add("hidden");
   $("gameP0").textContent=(p0?.name||"JOGADOR 1").toUpperCase();
   $("gameP1").textContent=(p1?.name||"JOGADOR 2").toUpperCase();
   $("fighter0Name").textContent=characterNames[p0?.character]||"RAIO";
@@ -125,6 +132,62 @@ function renderGame(){
   if(state.submitted[myIndex]){hide("moveControls");show("waiting");locked=true;}
   else{show("moveControls");hide("waiting");locked=false;}
 }
+
+function renderTrioGame(){
+  const p0=state.players[0],p1=state.players[1];
+  $("gameP0").textContent=(p0?.name||"JOGADOR 1").toUpperCase();
+  $("gameP1").textContent=(p1?.name||"JOGADOR 2").toUpperCase();
+  $("fighter0Name").textContent=characterNames[p0?.character]||"RAIO";
+  $("fighter1Name").textContent=characterNames[p1?.character]||"BRUTUS";
+  $("roundNumber").textContent=state.action;
+  $("turn").textContent=state.action;
+  $("hp0Text").textContent=(state.scores?.[0]||0)+" pontos";
+  $("hp1Text").textContent=(state.scores?.[1]||0)+" pontos";
+  $("hp0").style.width=Math.min(100,(state.scores?.[0]||0)/6*100)+"%";
+  $("hp1").style.width=Math.min(100,(state.scores?.[1]||0)/6*100)+"%";
+  $("roundNumber").textContent=state.action;
+  $("coinPanel").classList.add("hidden");
+  const trioMoves=[
+    {id:"soco",icon:"👊",label:"SOCO"},
+    {id:"agarrao",icon:"🤼",label:"AGARRÃO"},
+    {id:"defesa",icon:"🛡️",label:"DEFESA"}
+  ];
+  document.querySelectorAll(".move-btn").forEach((btn,i)=>{
+    const m=trioMoves[i];btn.dataset.move=m.id;
+    btn.querySelector("span").textContent=m.icon;
+    btn.querySelector("b").textContent=m.label;
+    btn.setAttribute("aria-label",m.label);
+  });
+  $("arenaMessage").textContent="SOCO · AGARRÃO · DEFESA";
+  $("roleBadge").textContent="ESCOLHA SECRETA";
+  $("roleBadge").className="role-badge";
+  $("turnTitle").textContent="Escolha sua jogada";
+  $("turnDescription").textContent="Até 11 rodadas. O primeiro a alcançar 6 pontos vence.";
+  if(state.phase==="reveal"&&state.lastResult){
+    hide("moveControls");hide("waiting");
+    const r=state.lastResult, names={soco:"SOCO",agarrao:"AGARRÃO",defesa:"DEFESA"};
+    $("roleBadge").textContent=r.winner==="draw"?"EMPATE":"PONTO PARA "+state.players[r.winner].name.toUpperCase();
+    $("turnTitle").textContent=r.winner==="draw"?"EMPATE NA RODADA":"PONTO!";
+    $("turnDescription").textContent=state.players[0].name+" escolheu "+names[r.moves[0]]+" · "+state.players[1].name+" escolheu "+names[r.moves[1]];
+    $("battleLog").textContent=r.winner==="draw"?"Escolhas iguais: ninguém pontua.":state.players[r.winner].name+" marcou 1 ponto!";
+    $("arenaMessage").textContent=r.winner==="draw"?"EMPATE!":"PONTO!";
+    if(r.winner!=="draw"){playAnim(r.winner,"victory");playAnim(1-r.winner,"hurt","frente");}
+    return;
+  }
+  if(state.phase==="finished"){
+    hide("moveControls");hide("waiting");
+    $("roleBadge").textContent="FIM DE JOGO";
+    $("turnTitle").textContent=state.winner==="draw"?"EMPATE!":(state.winner===myIndex?"VOCÊ VENCEU!":"VOCÊ PERDEU!");
+    $("turnDescription").textContent="Placar final: "+state.scores[0]+" × "+state.scores[1]+".";
+    $("battleLog").textContent="Partida encerrada em "+state.action+" rodada(s).";
+    $("arenaMessage").textContent=state.winner==="draw"?"EMPATE":"VITÓRIA!";
+    return;
+  }
+  $("battleLog").textContent="Rodada "+state.action+" de 11 · Primeiro a 6 pontos vence.";
+  if(state.submitted[myIndex]){hide("moveControls");show("waiting");locked=true;}
+  else{show("moveControls");hide("waiting");locked=false;}
+}
+
 function resultText(r){const attack={cima:"golpe aéreo",frente:"golpe direto",baixo:"golpe rasteiro"}[r.attackMove];const defense={cima:"defesa aérea",frente:"defesa em pé",baixo:"defesa rasteira"}[r.defendMove];return `${state.players[r.attacker].name} usou ${attack} · ${state.players[r.defender].name} usou ${defense} · ${r.hit?"ACERTO! +1 PONTO":"BLOQUEIO!"}`}
 
 // Pixel-art fighters with per-player, move-specific combat animation.
