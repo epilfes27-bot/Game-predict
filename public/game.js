@@ -141,6 +141,7 @@ function renderTrioGame(){
   $("fighter1Name").textContent=characterNames[p1?.character]||"BRUTUS";
   $("roundNumber").textContent=state.action;
   $("turn").textContent=state.action;
+  document.querySelector(".round-pill").textContent="RODADA "+state.action+" · MÁX. 11";
   $("hp0Text").textContent=(state.scores?.[0]||0)+" pontos";
   $("hp1Text").textContent=(state.scores?.[1]||0)+" pontos";
   $("hp0").style.width=Math.min(100,(state.scores?.[0]||0)/6*100)+"%";
