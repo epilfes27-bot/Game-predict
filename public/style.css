@@ -5,3 +5,15 @@
 
 .coin-panel{margin:0 0 13px;padding:20px;background:linear-gradient(145deg,#242b3e,#171d2b);border:1px solid #59627c;border-radius:14px;text-align:center}.coin-panel h2{margin:5px 0;font-size:25px}.coin-panel p{margin:4px 0 14px}.coin-choice-buttons{display:flex;justify-content:center;gap:12px}.coin-choice{min-width:140px;padding:13px 20px;border:1px solid #d5ad55;border-radius:10px;background:#343047;color:#ffe29a;font:700 18px Rajdhani;cursor:pointer}.coin-choice:hover{background:#4b4260;transform:translateY(-1px)}.round-pill small span{font-size:10px;color:var(--gold)}
 @media(max-width:650px){.coin-choice-buttons{gap:8px}.coin-choice{min-width:0;flex:1;padding:12px 8px;font-size:16px}.coin-panel{padding:15px}.round-pill{font-size:7px}}
+
+/* PREDICT — acabamento SD para a arena */
+.fighter canvas{image-rendering:pixelated;filter:drop-shadow(0 5px 0 #251d2c55);transform-origin:50% 90%}
+.fighter-left canvas{animation:sd-idle-left 1.9s steps(2,end) infinite}
+.fighter-right canvas{animation:sd-idle-right 1.9s steps(2,end) infinite}
+@keyframes sd-idle-left{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.015)}}
+@keyframes sd-idle-right{0%,100%{transform:scaleX(-1) translateY(0) scale(1)}50%{transform:scaleX(-1) translateY(-2px) scale(1.015)}}
+.move-btn{transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.move-btn:active{transform:translateY(2px) scale(.97);box-shadow:0 0 0 3px #f5d65e33}
+.move-btn b{font-size:11px;white-space:nowrap}
+@media(max-width:650px){.move-btn b{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.fighter canvas{animation:none}.move-btn{transition:none}}
