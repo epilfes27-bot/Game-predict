@@ -11,7 +11,7 @@
 .fighter-left canvas{animation:sd-idle-left 1.9s steps(2,end) infinite}
 .fighter-right canvas{animation:sd-idle-right 1.9s steps(2,end) infinite}
 @keyframes sd-idle-left{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.015)}}
-@keyframes sd-idle-right{0%,100%{transform:scaleX(-1) translateY(0) scale(1)}50%{transform:scaleX(-1) translateY(-2px) scale(1.015)}}
+@keyframes sd-idle-right{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.015)}}
 .move-btn{transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
 .move-btn:active{transform:translateY(2px) scale(.97);box-shadow:0 0 0 3px #f5d65e33}
 .move-btn b{font-size:11px;white-space:nowrap}
