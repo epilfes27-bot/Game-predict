@@ -4,7 +4,9 @@ let myIndex = null, roomCode = null, isHost = false, state = null, selectedChara
 const characterNames = {raio:"RAIO",brutus:"BRUTUS",sombra:"SOMBRA",luna:"LUNA"};
 const colors = {raio:"#36a9e8",brutus:"#d85b55",sombra:"#48a77c",luna:"#a77bd8"};
 const moveNames = {cima:"CIMA",baixo:"BAIXO",frente:"FRENTE"};
-let anim = "idle";
+let fighterAnims = [{type:"idle",started:0,move:"frente"},{type:"idle",started:0,move:"frente"}];
+function playAnim(index,type,move="frente"){fighterAnims[index]={type,move,started:performance.now()};}
+function playBattleResult(r){playAnim(r.attacker,"attack",r.attackMove);playAnim(r.defender,r.hit?"hurt":"block",r.attackMove);}
 
 function show(id){$(id).classList.remove("hidden")}
 function hide(id){$(id).classList.add("hidden")}
@@ -92,7 +94,7 @@ function renderGame(){
     $("turnDescription").textContent="Partida encerrada. Rounds vencidos: "+state.roundWins[0]+" × "+state.roundWins[1]+". Cada round teve 20 ações.";
     $("arenaMessage").textContent=state.winner==="draw"?"EMPATE":"FIM DE JOGO";
     $("battleLog").textContent=`Rounds vencidos: ${state.roundWins[0]} × ${state.roundWins[1]}. `+(state.lastResult?resultText(state.lastResult):"Partida encerrada.");
-    anim=state.winner==="draw"?"idle":(state.winner===myIndex?"victory":"defeat");
+    playAnim(0,state.winner==="draw"?"idle":(state.winner===0?"victory":"defeat"));playAnim(1,state.winner==="draw"?"idle":(state.winner===1?"victory":"defeat"));
     return;
   }
   if(state.phase==="reveal"&&state.lastResult){
@@ -102,7 +104,7 @@ function renderGame(){
     $("turnDescription").textContent=resultText(state.lastResult);
     $("arenaMessage").textContent=state.lastResult.hit?"IMPACTO!":"BLOQUEADO!";
     $("battleLog").textContent=resultText(state.lastResult);
-    anim=state.lastResult.hit?"hurt":"block";
+    playBattleResult(state.lastResult);
     return;
   }
   const role=state.attacker===myIndex?"ATACANTE":"DEFENSOR";
@@ -117,42 +119,71 @@ function renderGame(){
 }
 function resultText(r){return `${state.players[r.attacker].name} atacou ${moveNames[r.attackMove]} · ${state.players[r.defender].name} defendeu ${moveNames[r.defendMove]} · ${r.hit?"ACERTO! +1 PONTO":"BLOQUEIO!"}`}
 
-// Original, simple canvas fighters made from geometric pixel-like shapes.
-function drawFighter(canvas, character, facing, time){
+// Pixel-art fighters with per-player, move-specific combat animation.
+function drawFighter(canvas, character, facing, time, motion){
   const ctx=canvas.getContext("2d");ctx.clearRect(0,0,180,190);
-  const color=colors[character]||"#36a9e8";const dark="#22263a";const skin="#f0b88e";
-  let bob=Math.sin(time/230)*2, lean=0;
-  if(anim==="attack")lean=facing===1?14:-14;
-  if(anim==="hurt")lean=facing===1?-9:9;
-  if(anim==="victory")bob-=5;
-  const px=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)};
-  ctx.save();ctx.translate(90+lean,0);ctx.translate(-90,0);
-  // legs
-  px(61,132+bob,23,38,dark);px(96,132+bob,23,38,dark);
-  px(55,164+bob,34,10,color);px(93,164+bob,34,10,color);
-  // torso and belt
-  px(56,83+bob,68,57,color);px(56,119+bob,68,9,"#f2d27a");px(83,118+bob,12,10,dark);
-  // arms
-  if(anim==="block"){px(43,76+bob,17,48,skin);px(120,76+bob,17,48,skin);px(38,68+bob,26,15,color);px(116,68+bob,26,15,color)}
-  else if(anim==="attack"){px(facing===1?115:30,88+bob,45,17,skin);px(facing===1?145:18,83+bob,20,25,color);px(43,91+bob,17,35,skin)}
-  else{px(39,91+bob,20,34,skin);px(121,91+bob,20,34,skin);px(34,119+bob,25,13,color);px(121,119+bob,25,13,color)}
-  // head
-  px(59,28+bob,62,58,skin);px(55,22+bob,70,19,dark);px(54,32+bob,12,24,dark);px(114,32+bob,12,24,dark);
-  // hair accent
-  px(66,18+bob,35,9,color);px(58,25+bob,15,8,color);
-  // eyes
-  px(72,55+bob,7,7,dark);px(103,55+bob,7,7,dark);
-  px(82,73+bob,17,4,"#9a4e50");
-  // character-specific accent
-  if(character==="raio"){px(79,5+bob,22,9,"#f5d65e");px(91,0+bob,8,17,"#fff0a0")}
-  if(character==="brutus"){px(48,80+bob,17,18,"#d9a16f");px(116,80+bob,17,18,"#d9a16f")}
-  if(character==="sombra"){px(56,20+bob,68,8,"#253c42");px(62,37+bob,56,7,"#b6f0c8")}
-  if(character==="luna"){px(60,20+bob,15,12,"#f5dc80");px(105,20+bob,15,12,"#f5dc80")}
+  const color=colors[character]||"#36a9e8",dark="#20243a",skin="#e9ae83",gold="#f5d65e";
+  const elapsed=time-(motion.started||0),duration=760,p=Math.max(0,Math.min(1,elapsed/duration));
+  const pulse=Math.sin(time/115),move=motion.move||"frente",type=motion.type||"idle";
+  let x=0,y=Math.sin(time/210)*2,lean=0,tilt=0,arm=0,leg=0,flash=0;
+  const ease=t=>1-Math.pow(1-t,3),q=ease(p);
+  if(type==="attack"){
+    if(move==="cima"){y-=Math.sin(p*Math.PI)*25;lean=facing*8;arm=-38*q;leg=18*q;}
+    else if(move==="baixo"){y+=Math.sin(p*Math.PI)*5;lean=facing*17*q;arm=12*q;leg=42*q;}
+    else{lean=facing*25*Math.sin(p*Math.PI);arm=-48*Math.sin(p*Math.PI);leg=12*Math.sin(p*Math.PI);}
+  }else if(type==="block"){
+    if(move==="cima"){arm=-42; y+=2;}
+    else if(move==="baixo"){y+=10;leg=25;}
+    else{arm=30;lean=-facing*5;}
+  }else if(type==="hurt"){
+    flash=p<.22?1:0;
+    if(move==="cima"){lean=-facing*20*Math.sin(p*Math.PI);y+=Math.sin(p*Math.PI)*12;}
+    else if(move==="baixo"){y+=Math.sin(Math.min(1,p*1.6)*Math.PI/2)*25;tilt=facing*18*Math.sin(p*Math.PI);}
+    else{lean=-facing*27*Math.sin(p*Math.PI);x=-facing*12*Math.sin(p*Math.PI);}
+  }else if(type==="victory"){y-=Math.abs(pulse)*7;arm=-35;}
+  else if(type==="defeat"){y+=18;lean=-facing*12;}
+  if(type==="attack"&&p>.35&&p<.72 || type==="hurt"&&flash){ctx.fillStyle=type==="hurt"?"#fff":"#ffe28a";ctx.globalAlpha=.7;ctx.fillRect(22,18,136,145);ctx.globalAlpha=1;}
+  const px=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(a),Math.round(b),w,h);};
+  ctx.save();ctx.translate(90+x,0);ctx.rotate(tilt*Math.PI/180);ctx.translate(-90,0);
+  // Ground shadow and chunky pixel-art legs
+  const crouch=move==="baixo"&&(type==="block"||type==="attack");
+  px(52,169,78,7,"#34251f66");
+  px(62+leg*.25,128+y+(crouch?10:0),23,37,dark);px(98-leg*.25,128+y+(crouch?10:0),23,37,dark);
+  px(55+leg*.25,160+y+(crouch?10:0),34,12,color);px(94-leg*.25,160+y+(crouch?10:0),34,12,color);
+  px(60,84+y+(crouch?8:0),62,54,color);px(60,119+y+(crouch?8:0),62,8,gold);px(84,119+y+(crouch?8:0),13,9,dark);
+  // Rear arm
+  px(43,91+y,17,34,skin);px(38,119+y,26,12,color);
+  // Front arm changes pose for attack and guard
+  if(type==="attack"&&move==="cima"){
+    px(117,57+y,16,38,skin);px(112,48+y,25,18,color);px(119,39+y,13,12,gold);
+  }else if(type==="attack"&&move==="baixo"){
+    px(112,111+y,43,13,skin);px(145,106+y,17,20,color);
+  }else if(type==="attack"||type==="block"){
+    const ay=type==="block"?(move==="cima"?36:move==="baixo"?101:61):83;
+    const ax=type==="block"?111:116;
+    px(ax,ay+y,17,43,skin);px(ax-5,ay-7+y,27,16,color);px(ax+10,ay+29+y,15,13,gold);
+  }else{px(120,91+y,17,34,skin);px(117,119+y,25,12,color);}
+  // Head, hair and character silhouette
+  px(59,28+y,62,57,skin);px(55,21+y,70,20,dark);px(54,32+y,12,25,dark);px(114,32+y,12,25,dark);
+  px(66,17+y,36,10,color);px(58,25+y,16,9,color);
+  px(72,54+y,8,7,dark);px(102,54+y,8,7,dark);px(83,72+y,16,4,"#9a4e50");
+  if(character==="raio"){px(79,5+y,22,9,gold);px(91,0+y,8,17,"#fff0a0");}
+  if(character==="brutus"){px(48,80+y,17,18,"#d9a16f");px(116,80+y,17,18,"#d9a16f");}
+  if(character==="sombra"){px(56,20+y,68,8,"#253c42");px(62,37+y,56,7,"#b6f0c8");}
+  if(character==="luna"){px(60,20+y,15,12,gold);px(105,20+y,15,12,gold);}
   ctx.restore();
+  // Small impact sparks on the receiving fighter
+  if(type==="hurt"&&p<.55){
+    const a=1-p/.55;ctx.save();ctx.globalAlpha=a;ctx.fillStyle="#fff0a0";
+    for(let i=0;i<5;i++){const sx=90+Math.cos(i*1.25+time/40)*(25+p*25),sy=85+Math.sin(i*1.25+time/40)*28;ctx.fillRect(sx,sy,5,5);}
+    ctx.restore();
+  }
+  // Return to idle after the one-shot animation without changing game state.
+  if(type!=="idle"&&type!=="victory"&&type!=="defeat"&&p>=1)motion.type="idle";
 }
 function animate(){
   const now=performance.now();
-  document.querySelectorAll(".fighter canvas").forEach((c,i)=>drawFighter(c,state?.players?.[i]?.character|| (i?"brutus":"raio"),i===0?1:-1,now));
+  document.querySelectorAll(".fighter canvas").forEach((c,i)=>drawFighter(c,state?.players?.[i]?.character||(i?"brutus":"raio"),i===0?1:-1,now,fighterAnims[i]));
   requestAnimationFrame(animate);
 }
 requestAnimationFrame(animate);
