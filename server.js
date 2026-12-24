@@ -299,23 +299,38 @@ io.on("connection", socket => {
   function finishTrioAction(room) {
     const a = room.picks[0], b = room.picks[1];
     const beats = {soco: "agarrao", agarrao: "defesa", defesa: "soco"};
+    // Escolhas iguais contam como uma rodada normal, mas não dão ponto.
     const winner = a === b ? "draw" : (beats[a] === b ? 0 : 1);
     if (winner !== "draw") room.scores[winner] += 1;
-    room.lastResult = { mode: "trio", action: room.action, moves: [a, b], winner, points: winner === "draw" ? 0 : 1 };
+    room.lastResult = {
+      mode: "trio",
+      action: room.action,
+      moves: [a, b],
+      winner,
+      points: winner === "draw" ? 0 : 1
+    };
     room.picks = [null, null];
+
     const reachedSix = room.scores[0] >= 6 || room.scores[1] >= 6;
     const lastRound = room.action >= 11;
-    if (reachedSix || lastRound) {
-      room.phase = "finished";
-      room.winner = room.scores[0] === room.scores[1] ? "draw" : (room.scores[0] > room.scores[1] ? 0 : 1);
-      emitState(room);
-      return;
-    }
+    // Sempre revela o resultado da rodada, inclusive a 11ª ou a que fecha 6 pontos.
     room.phase = "reveal";
     emitState(room);
+
     setTimeout(() => {
       const current = rooms.get(room.code);
       if (!current || current.phase !== "reveal" || current.mode !== "trio") return;
+
+      if (reachedSix || lastRound) {
+        current.phase = "finished";
+        current.winner = current.scores[0] === current.scores[1]
+          ? "draw"
+          : (current.scores[0] > current.scores[1] ? 0 : 1);
+        emitState(current);
+        return;
+      }
+
+      // Empate também consome a rodada: avança sem alterar o placar.
       current.action += 1;
       current.phase = "playing";
       current.lastResult = null;
