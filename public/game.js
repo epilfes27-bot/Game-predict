@@ -180,7 +180,8 @@ function renderTrioGame(){
     $("roleBadge").textContent="FIM DE JOGO";
     $("turnTitle").textContent=state.winner==="draw"?"EMPATE!":(state.winner===myIndex?"VOCÊ VENCEU!":"VOCÊ PERDEU!");
     $("turnDescription").textContent="Placar final: "+state.scores[0]+" × "+state.scores[1]+".";
-    $("battleLog").textContent="Partida encerrada em "+state.action+" rodada(s).";
+    $("battleLog").textContent=(state.lastResult?.winner==="draw"?"Última rodada empatada, sem pontos. ":"")+
+      "Partida encerrada em "+state.action+" rodada(s).";
     $("arenaMessage").textContent=state.winner==="draw"?"EMPATE":"VITÓRIA!";
     return;
   }
