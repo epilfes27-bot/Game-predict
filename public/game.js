@@ -38,7 +38,16 @@ $("backLobby").onclick=()=>toast("Para sair da partida, feche esta página.");
 socket.on("room-created",d=>{roomCode=d.code;myIndex=d.playerIndex;isHost=true;enterLobby()});
 socket.on("joined-room",d=>{roomCode=d.code;myIndex=d.playerIndex;isHost=false;enterLobby()});
 socket.on("error-message",setError);
-socket.on("move-locked",()=>{sendingMove=false;locked=true;hide("moveControls");hide("trioMoveControls");show("waiting");$("turnDescription").textContent="Sua escolha foi recebida. Aguarde o adversário.";});
+socket.on("move-locked",()=>{
+  sendingMove=false;
+  locked=true;
+  // Não sobrescreve a tela de resultado se a revelação já chegou.
+  if(state&&(state.phase==="reveal"||state.phase==="finished"))return;
+  hide("moveControls");
+  hide("trioMoveControls");
+  show("waiting");
+  $("turnDescription").textContent="Sua escolha foi recebida. Aguarde o adversário.";
+});
 socket.on("move-rejected",d=>{sendingMove=false;locked=false;show("moveControls");if(state)renderState();toast(d?.message||"O servidor não aceitou a jogada. Tente novamente.");});
 socket.on("connect",()=>{sendingMove=false;});
 socket.on("disconnect",()=>{sendingMove=false;locked=false;toast("Conexão com o servidor perdida. Tentando reconectar...");});
@@ -120,6 +129,8 @@ function renderGame(){
     return;
   }
   if(state.phase==="reveal"&&state.lastResult){
+    sendingMove=false;
+    locked=true;
     hide("moveControls");hide("waiting");
     $("roleBadge").textContent="JOGADA REVELADA";
     $("turnTitle").textContent=state.lastResult.hit?"GOLPE ACERTOU!":"DEFESA PERFEITA!";
@@ -185,6 +196,8 @@ function renderTrioGame(){
     return;
   }
   if(state.phase==="finished"){
+    sendingMove=false;
+    locked=true;
     hide("moveControls");hide("waiting");
     $("roleBadge").textContent="FIM DE JOGO";
     $("turnTitle").textContent=state.winner==="draw"?"EMPATE!":(state.winner===myIndex?"VOCÊ VENCEU!":"VOCÊ PERDEU!");
