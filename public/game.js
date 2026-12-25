@@ -57,7 +57,7 @@ function renderState(){
 }
 function renderGame(){
   const p0=state.players[0],p1=state.players[1];
-  if(state.mode==="trio"){renderTrioGame();return;}
+  if(state.mode==="trio"){hide("coinPanel");hide("coinChoiceButtons");hide("coinWaiting");renderTrioGame();return;}
   show("moveControls");hide("trioMoveControls");
   $("coinPanel").classList.add("hidden");
   $("gameP0").textContent=(p0?.name||"JOGADOR 1").toUpperCase();
