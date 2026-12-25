@@ -78,6 +78,22 @@ function getRoomForSocket(socketId) {
 }
 
 function prepareRound(room, roundNumber) {
+  // O modo Soco/Agarrão/Defesa é simultâneo: nunca usa sorteio de moeda.
+  if (room.mode === "trio") {
+    room.round = roundNumber;
+    room.action = 1;
+    room.hp = [10, 10];
+    room.scores = [0, 0];
+    room.attacker = null;
+    room.picks = [null, null];
+    room.lastResult = null;
+    room.roundWinner = null;
+    room.coinChooser = null;
+    room.coinSide = null;
+    room.phase = "playing";
+    emitState(room);
+    return;
+  }
   room.round = roundNumber;
   room.action = 1;
   room.hp = [10, 10];
