@@ -136,6 +136,7 @@ function renderGame(){
 }
 
 function renderTrioGame(){
+  hide("moveControls");
   const p0=state.players[0],p1=state.players[1];
   $("gameP0").textContent=(p0?.name||"JOGADOR 1").toUpperCase();
   $("gameP1").textContent=(p1?.name||"JOGADOR 2").toUpperCase();
