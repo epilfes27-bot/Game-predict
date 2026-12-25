@@ -383,11 +383,20 @@ io.on("connection", socket => {
     room.picks[playerIndex] = move;
     // Confirma ao jogador somente depois que o servidor gravou a escolha.
     socket.emit("move-locked");
-    // O estado público informa apenas se o jogador confirmou, nunca qual foi o movimento.
-    emitState(room);
-    if (room.picks[0] !== null && room.picks[1] !== null) {
-      if (room.mode === "trio") finishTrioAction(room);
-      else finishAction(room);
+
+    const bothPlayersSubmitted = room.picks[0] !== null && room.picks[1] !== null;
+    if (bothPlayersSubmitted) {
+      // No modo trio, não publicar um estado intermediário "playing"
+      // com os dois jogadores presos na tela de espera. Revela diretamente.
+      if (room.mode === "trio") {
+        finishTrioAction(room);
+      } else {
+        emitState(room);
+        finishAction(room);
+      }
+    } else {
+      // Só informa que uma escolha foi feita; o movimento continua secreto.
+      emitState(room);
     }
   });
 
