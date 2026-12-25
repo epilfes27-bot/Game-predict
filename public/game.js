@@ -21,6 +21,7 @@ $("characterGrid").addEventListener("click",e=>{const card=e.target.closest("[da
 $("startBtn").onclick=()=>socket.emit("start-match");
 $("modeSelect").addEventListener("click",e=>{const card=e.target.closest("[data-mode]");if(!card||!isHost)return;selectedMode=card.dataset.mode;document.querySelectorAll(".mode-card").forEach(c=>c.classList.toggle("selected",c===card));$("selectedModeHint").textContent="Modo selecionado: "+(selectedMode==="trio"?"Soco, Agarrão e Defesa":"Luta Estratégica")+".";socket.emit("select-mode",{mode:selectedMode});});
 $("moveControls").addEventListener("click",e=>{const btn=e.target.closest("[data-move]");if(!btn||locked||!state)return;socket.emit("submit-move",{move:btn.dataset.move});locked=true;hide("moveControls");show("waiting");$("turnDescription").textContent="Sua escolha está protegida. Aguarde o adversário.";});
+$("trioMoveControls").addEventListener("click",e=>{const btn=e.target.closest("[data-trio-move]");if(!btn||locked||!state||state.mode!=="trio"||state.phase!=="playing")return;socket.emit("submit-move",{move:btn.dataset.trioMove});locked=true;hide("trioMoveControls");show("waiting");$("turnDescription").textContent="Sua escolha está protegida. Aguarde o adversário.";});
 $("coinChoiceButtons").addEventListener("click",e=>{const btn=e.target.closest("[data-side]");if(!btn||!state||state.phase!=="coin-choice"||state.coinChooser!==myIndex)return;socket.emit("choose-coin-side",{side:btn.dataset.side});hide("coinChoiceButtons");show("coinWaiting");$("coinTitle").textContent="Face escolhida!";$("coinDescription").textContent="A moeda será lançada agora.";});
 $("backLobby").onclick=()=>toast("Para sair da partida, feche esta página.");
 
@@ -57,6 +58,7 @@ function renderState(){
 function renderGame(){
   const p0=state.players[0],p1=state.players[1];
   if(state.mode==="trio"){renderTrioGame();return;}
+  show("moveControls");hide("trioMoveControls");
   $("coinPanel").classList.add("hidden");
   $("gameP0").textContent=(p0?.name||"JOGADOR 1").toUpperCase();
   $("gameP1").textContent=(p1?.name||"JOGADOR 2").toUpperCase();
@@ -95,7 +97,7 @@ function renderGame(){
     return;
   }
   if(state.phase==="finished"){
-    hide("moveControls");hide("waiting");
+    hide("moveControls");hide("trioMoveControls");hide("waiting");
     $("roleBadge").textContent="FIM DE JOGO";
     $("turnTitle").textContent=state.winner==="draw"?"EMPATE!":(state.winner===myIndex?"VOCÊ VENCEU!":"VOCÊ PERDEU!");
     $("turnDescription").textContent="Partida encerrada. Rounds vencidos: "+state.roundWins[0]+" × "+state.roundWins[1]+". Cada round teve 20 ações.";
@@ -153,9 +155,10 @@ function renderTrioGame(){
     {id:"agarrao",icon:"🤼",label:"AGARRÃO"},
     {id:"defesa",icon:"🛡️",label:"DEFESA"}
   ];
-  document.querySelectorAll(".move-btn").forEach((btn,i)=>{
-    const m=trioMoves[i];btn.dataset.move=m.id;
-    btn.querySelector("span").textContent=m.icon;
+  document.querySelectorAll(".trio-move-btn").forEach(btn=>{
+    const m=trioMoves.find(move=>move.id===btn.dataset.trioMove);
+    if(!m)return;
+    btn.querySelector(".action-icon").textContent=m.icon;
     btn.querySelector("b").textContent=m.label;
     btn.setAttribute("aria-label",m.label);
   });
@@ -165,7 +168,7 @@ function renderTrioGame(){
   $("turnTitle").textContent="Escolha sua jogada";
   $("turnDescription").textContent="Até 11 rodadas. O primeiro a alcançar 6 pontos vence.";
   if(state.phase==="reveal"&&state.lastResult){
-    hide("moveControls");hide("waiting");
+    hide("moveControls");hide("trioMoveControls");hide("waiting");
     const r=state.lastResult, names={soco:"SOCO",agarrao:"AGARRÃO",defesa:"DEFESA"};
     $("roleBadge").textContent=r.winner==="draw"?"EMPATE":"PONTO PARA "+state.players[r.winner].name.toUpperCase();
     $("turnTitle").textContent=r.winner==="draw"?"EMPATE NA RODADA":"PONTO!";
@@ -186,8 +189,8 @@ function renderTrioGame(){
     return;
   }
   $("battleLog").textContent="Rodada "+state.action+" de 11 · Primeiro a 6 pontos vence.";
-  if(state.submitted[myIndex]){hide("moveControls");show("waiting");locked=true;}
-  else{show("moveControls");hide("waiting");locked=false;}
+  if(state.submitted[myIndex]){hide("trioMoveControls");show("waiting");locked=true;}
+  else{show("trioMoveControls");hide("waiting");locked=false;}
 }
 
 function resultText(r){const attack={cima:"golpe aéreo",frente:"golpe direto",baixo:"golpe rasteiro"}[r.attackMove];const defense={cima:"defesa aérea",frente:"defesa em pé",baixo:"defesa rasteira"}[r.defendMove];return `${state.players[r.attacker].name} usou ${attack} · ${state.players[r.defender].name} usou ${defense} · ${r.hit?"ACERTO! +1 PONTO":"BLOQUEIO!"}`}
