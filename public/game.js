@@ -1,6 +1,5 @@
 const socket = io();
 const $ = id => document.getElementById(id);
-const classicMoveControlsHTML = $("moveControls").innerHTML;
 let myIndex = null, roomCode = null, isHost = false, state = null, selectedCharacter = null, locked = false, selectedMode = "classic";
 const characterNames = {raio:"RAIO",brutus:"BRUTUS",sombra:"SOMBRA",luna:"LUNA"};
 const colors = {raio:"#36a9e8",brutus:"#d85b55",sombra:"#48a77c",luna:"#a77bd8"};
@@ -33,7 +32,6 @@ $("moveControls").addEventListener("click",e=>{
   locked=true;hide("moveControls");show("waiting");
   $("turnDescription").textContent="Sua escolha está protegida. Aguarde o adversário.";
 });
-$("trioMoveControls").addEventListener("click",e=>{const btn=e.target.closest("[data-trio-move]");if(!btn||locked||!state||state.mode!=="trio"||state.phase!=="playing")return;socket.emit("submit-move",{move:btn.dataset.trioMove});locked=true;hide("trioMoveControls");show("waiting");$("turnDescription").textContent="Sua escolha está protegida. Aguarde o adversário.";});
 $("coinChoiceButtons").addEventListener("click",e=>{const btn=e.target.closest("[data-side]");if(!btn||!state||state.phase!=="coin-choice"||state.coinChooser!==myIndex)return;socket.emit("choose-coin-side",{side:btn.dataset.side});hide("coinChoiceButtons");show("coinWaiting");$("coinTitle").textContent="Face escolhida!";$("coinDescription").textContent="A moeda será lançada agora.";});
 $("backLobby").onclick=()=>toast("Para sair da partida, feche esta página.");
 
@@ -70,8 +68,7 @@ function renderState(){
 function renderGame(){
   const p0=state.players[0],p1=state.players[1];
   if(state.mode==="trio"){hide("coinPanel");hide("coinChoiceButtons");hide("coinWaiting");renderTrioGame();return;}
-  if($("moveControls").innerHTML!==classicMoveControlsHTML)$("moveControls").innerHTML=classicMoveControlsHTML;
-  show("moveControls");hide("trioMoveControls");
+  show("moveControls");show("classicMoveControls");hide("trioMoveControls");
   $("coinPanel").classList.add("hidden");
   $("gameP0").textContent=(p0?.name||"JOGADOR 1").toUpperCase();
   $("gameP1").textContent=(p1?.name||"JOGADOR 2").toUpperCase();
@@ -149,15 +146,10 @@ function renderGame(){
 }
 
 function renderTrioGame(){
-  // O modo trio reutiliza o mesmo painel de botões do jogo, evitando
-  // problemas de visibilidade entre contêineres diferentes no celular.
-  hide("trioMoveControls");
-  hide("moveControls");
-  const controls=$("moveControls");
-  controls.innerHTML=
-    '<button class="move-btn" type="button" data-trio-move="soco"><b>SOCO</b></button>'+
-    '<button class="move-btn" type="button" data-trio-move="agarrao"><b>AGARRÃO</b></button>'+
-    '<button class="move-btn" type="button" data-trio-move="defesa"><b>DEFESA</b></button>';
+  // Os botões do modo trio já existem no HTML para os dois jogadores.
+  show("moveControls");
+  hide("classicMoveControls");
+  show("trioMoveControls");
 
   const p0=state.players[0],p1=state.players[1];
   $("gameP0").textContent=(p0?.name||"JOGADOR 1").toUpperCase();
