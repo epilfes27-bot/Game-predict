@@ -1,6 +1,6 @@
 const socket = io();
 const $ = id => document.getElementById(id);
-let myIndex = null, roomCode = null, isHost = false, state = null, selectedCharacter = null, locked = false, selectedMode = "classic";
+let myIndex = null, roomCode = null, isHost = false, state = null, selectedCharacter = null, locked = false, sendingMove = false, selectedMode = "classic";
 const characterNames = {raio:"RAIO",brutus:"BRUTUS",sombra:"SOMBRA",luna:"LUNA"};
 const colors = {raio:"#36a9e8",brutus:"#d85b55",sombra:"#48a77c",luna:"#a77bd8"};
 const moveNames = {cima:"CIMA",baixo:"BAIXO",frente:"FRENTE"};
@@ -23,14 +23,14 @@ $("modeSelect").addEventListener("click",e=>{const card=e.target.closest("[data-
 $("moveControls").addEventListener("click",e=>{
   const trioButton=e.target.closest("[data-trio-move]");
   const classicButton=e.target.closest("[data-move]");
-  if(locked||!state)return;
-  if(state.mode==="trio"&&trioButton&&state.phase==="playing"){
-    socket.emit("submit-move",{move:trioButton.dataset.trioMove});
-  }else if(state.mode!=="trio"&&classicButton){
-    socket.emit("submit-move",{move:classicButton.dataset.move});
-  }else return;
-  locked=true;hide("moveControls");show("waiting");
-  $("turnDescription").textContent="Sua escolha está protegida. Aguarde o adversário.";
+  if(locked||sendingMove||!state)return;
+  let move=null;
+  if(state.mode==="trio"&&trioButton&&state.phase==="playing") move=trioButton.dataset.trioMove;
+  else if(state.mode!=="trio"&&classicButton&&state.phase==="playing") move=classicButton.dataset.move;
+  else return;
+  sendingMove=true;
+  $("turnDescription").textContent="Enviando sua jogada ao servidor...";
+  socket.emit("submit-move",{move});
 });
 $("coinChoiceButtons").addEventListener("click",e=>{const btn=e.target.closest("[data-side]");if(!btn||!state||state.phase!=="coin-choice"||state.coinChooser!==myIndex)return;socket.emit("choose-coin-side",{side:btn.dataset.side});hide("coinChoiceButtons");show("coinWaiting");$("coinTitle").textContent="Face escolhida!";$("coinDescription").textContent="A moeda será lançada agora.";});
 $("backLobby").onclick=()=>toast("Para sair da partida, feche esta página.");
@@ -38,7 +38,10 @@ $("backLobby").onclick=()=>toast("Para sair da partida, feche esta página.");
 socket.on("room-created",d=>{roomCode=d.code;myIndex=d.playerIndex;isHost=true;enterLobby()});
 socket.on("joined-room",d=>{roomCode=d.code;myIndex=d.playerIndex;isHost=false;enterLobby()});
 socket.on("error-message",setError);
-socket.on("move-locked",()=>{locked=true;hide("moveControls");hide("trioMoveControls");show("waiting")});
+socket.on("move-locked",()=>{sendingMove=false;locked=true;hide("moveControls");hide("trioMoveControls");show("waiting");$("turnDescription").textContent="Sua escolha foi recebida. Aguarde o adversário.";});
+socket.on("move-rejected",d=>{sendingMove=false;locked=false;show("moveControls");if(state)renderState();toast(d?.message||"O servidor não aceitou a jogada. Tente novamente.");});
+socket.on("connect",()=>{sendingMove=false;});
+socket.on("disconnect",()=>{sendingMove=false;locked=false;toast("Conexão com o servidor perdida. Tentando reconectar...");});
 socket.on("coin-result",d=>{toast("Round "+d.round+": deu "+d.face+"! "+(d.firstAttacker===myIndex?"Você começa atacando!":"Seu adversário começa atacando!"));});
 socket.on("player-disconnected",()=>toast("Seu adversário desconectou."));
 socket.on("state",s=>{state=s;renderState()});
