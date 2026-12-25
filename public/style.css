@@ -33,3 +33,9 @@
 #trioMoveControls .trio-move-btn{display:grid;flex:1;min-width:0;min-height:76px;place-items:center}
 #trioMoveControls .action-icon{display:block;font-size:30px;line-height:1.2;color:var(--gold)}
 @media(max-width:650px){#trioMoveControls{display:flex;gap:7px}#trioMoveControls .trio-move-btn{min-height:72px;padding:9px 4px}#trioMoveControls .action-icon{font-size:27px}}
+
+/* Painel fixo: controles clássicos e trio são renderizados no HTML. */
+.move-controls-shell{display:block;min-width:0}
+.move-controls-shell>.move-controls{display:flex;gap:8px;align-items:stretch;justify-content:space-between}
+.move-controls-shell>.move-controls.hidden{display:none!important}
+@media(max-width:650px){.move-controls-shell>.move-controls{display:flex;gap:7px}.move-controls-shell .move-btn{min-width:0;flex:1}}
