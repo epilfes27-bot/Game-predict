@@ -26,3 +26,10 @@
 .mode-card:disabled{cursor:default;opacity:.9}
 #roundNumber{font-variant-numeric:tabular-nums}
 @media(max-width:650px){.mode-select{grid-template-columns:1fr}.mode-card{padding:12px}}
+
+/* Correção de visibilidade dos controles do modo Soco/Agarrão/Defesa */
+#trioMoveControls{display:flex;gap:8px;align-items:stretch;justify-content:space-between}
+#trioMoveControls.hidden{display:none!important}
+#trioMoveControls .trio-move-btn{display:grid;flex:1;min-width:0;min-height:76px;place-items:center}
+#trioMoveControls .action-icon{display:block;font-size:30px;line-height:1.2;color:var(--gold)}
+@media(max-width:650px){#trioMoveControls{display:flex;gap:7px}#trioMoveControls .trio-move-btn{min-height:72px;padding:9px 4px}#trioMoveControls .action-icon{font-size:27px}}
