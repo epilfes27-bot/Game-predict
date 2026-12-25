@@ -246,11 +246,15 @@ io.on("connection", socket => {
     emitState(found.room);
   });
 
-  socket.on("start-match", () => {
+  socket.on("start-match", payload => {
     const found = getRoomForSocket(socket.id);
     if (!found || found.playerIndex !== 0) return;
     const room = found.room;
     if (room.phase !== "lobby") return;
+    // O modo também segue junto com o comando de início, evitando iniciar
+    // no modo antigo caso a atualização da seleção ainda esteja em trânsito.
+    const requestedMode = payload && payload.mode;
+    if (["classic", "trio"].includes(requestedMode)) room.mode = requestedMode;
     if (!room.players[1] || !room.players.every(player => player && player.character)) {
       return socket.emit("error-message", "Os dois jogadores precisam entrar e escolher um personagem.");
     }
