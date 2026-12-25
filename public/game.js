@@ -97,7 +97,7 @@ function renderGame(){
     return;
   }
   if(state.phase==="finished"){
-    hide("moveControls");hide("trioMoveControls");hide("waiting");
+    hide("moveControls");hide("trioMoveControls");trioControls.style.display="none";hide("waiting");
     $("roleBadge").textContent="FIM DE JOGO";
     $("turnTitle").textContent=state.winner==="draw"?"EMPATE!":(state.winner===myIndex?"VOCÊ VENCEU!":"VOCÊ PERDEU!");
     $("turnDescription").textContent="Partida encerrada. Rounds vencidos: "+state.roundWins[0]+" × "+state.roundWins[1]+". Cada round teve 20 ações.";
@@ -136,7 +136,11 @@ function renderGame(){
 }
 
 function renderTrioGame(){
+  // Controles do modo trio são independentes dos controles do modo clássico.
+  const trioControls = $("trioMoveControls");
   hide("moveControls");
+  trioControls.style.display = "flex";
+  trioControls.classList.add("hidden");
   const p0=state.players[0],p1=state.players[1];
   $("gameP0").textContent=(p0?.name||"JOGADOR 1").toUpperCase();
   $("gameP1").textContent=(p1?.name||"JOGADOR 2").toUpperCase();
@@ -180,7 +184,7 @@ function renderTrioGame(){
     return;
   }
   if(state.phase==="finished"){
-    hide("moveControls");hide("trioMoveControls");hide("waiting");
+    hide("moveControls");hide("trioMoveControls");trioControls.style.display="none";hide("waiting");
     $("roleBadge").textContent="FIM DE JOGO";
     $("turnTitle").textContent=state.winner==="draw"?"EMPATE!":(state.winner===myIndex?"VOCÊ VENCEU!":"VOCÊ PERDEU!");
     $("turnDescription").textContent="Placar final: "+state.scores[0]+" × "+state.scores[1]+".";
@@ -192,13 +196,13 @@ function renderTrioGame(){
   $("battleLog").textContent="Rodada "+state.action+" de 11 · Primeiro a 6 pontos vence.";
   const myChoiceIsLocked = Array.isArray(state.submitted) && state.submitted[myIndex] === true;
   if(state.phase !== "playing"){
-    hide("trioMoveControls");
+    hide("trioMoveControls");trioControls.style.display="none";
     show("waiting");
     $("waiting").querySelector("b").textContent="Aguardando a próxima rodada...";
     $("waiting").querySelector("span").textContent="As escolhas continuam protegidas.";
     locked=true;
   } else if(myChoiceIsLocked){
-    hide("trioMoveControls");
+    hide("trioMoveControls");trioControls.style.display="none";
     show("waiting");
     $("waiting").querySelector("b").textContent="Movimento confirmado!";
     $("waiting").querySelector("span").textContent="Aguardando o adversário...";
@@ -207,7 +211,8 @@ function renderTrioGame(){
     hide("waiting");
     $("waiting").querySelector("b").textContent="Movimento confirmado!";
     $("waiting").querySelector("span").textContent="Aguardando o adversário...";
-    show("trioMoveControls");
+    trioControls.classList.remove("hidden");
+    trioControls.style.display="flex";
     locked=false;
   }
 }
