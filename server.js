@@ -361,13 +361,27 @@ io.on("connection", socket => {
   socket.on("submit-move", payload => {
     const found = getRoomForSocket(socket.id);
     const move = payload && payload.move;
-    if (!found || found.room.phase !== "playing") return;
-    const allowedMoves = found.room.mode === "trio" ? ["soco", "agarrao", "defesa"] : MOVES;
-    if (!allowedMoves.includes(move)) return;
+    if (!found) {
+      socket.emit("move-rejected", { message: "Você não está vinculado a uma sala. Entre novamente." });
+      return;
+    }
     const { room, playerIndex } = found;
-    if (room.picks[playerIndex] !== null) return;
+    if (room.phase !== "playing") {
+      socket.emit("move-rejected", { message: "A partida não está aceitando jogadas neste momento. Aguarde a próxima rodada." });
+      return;
+    }
+    const allowedMoves = room.mode === "trio" ? ["soco", "agarrao", "defesa"] : MOVES;
+    if (!allowedMoves.includes(move)) {
+      socket.emit("move-rejected", { message: "Ação inválida para o modo de jogo atual. Atualize a página e tente novamente." });
+      return;
+    }
+    if (room.picks[playerIndex] !== null) {
+      socket.emit("move-rejected", { message: "Sua jogada desta rodada já foi recebida." });
+      return;
+    }
 
     room.picks[playerIndex] = move;
+    // Confirma ao jogador somente depois que o servidor gravou a escolha.
     socket.emit("move-locked");
     // O estado público informa apenas se o jogador confirmou, nunca qual foi o movimento.
     emitState(room);
