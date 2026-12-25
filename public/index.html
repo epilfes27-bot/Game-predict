@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PREDICT — Luta Estratégica</title>
-<link rel="stylesheet" href="style.css?v=trio-player2-fix-7">
+<link rel="stylesheet" href="style.css?v=trio-static-controls-8">
 </head>
 <body>
 <div class="app">
@@ -88,15 +88,17 @@
 
       <div class="turn-panel">
         <div class="turn-info"><span id="roleBadge" class="role-badge">SUA VEZ</span><h2 id="turnTitle">Escolha seu movimento</h2><p id="turnDescription" class="muted">Cada jogador escolhe em segredo. As escolhas só são reveladas quando ambos confirmarem.</p></div>
-        <div id="moveControls" class="move-controls">
-          <button class="move-btn" data-move="cima"><span>⬆</span><b>CIMA</b></button>
-          <button class="move-btn" data-move="baixo"><span>⬇</span><b>BAIXO</b></button>
-          <button class="move-btn" data-move="frente"><span>➜</span><b>FRENTE</b></button>
-        </div>
-        <div id="trioMoveControls" class="move-controls trio-move-controls hidden" aria-label="Escolha sua ação">
-          <button class="move-btn trio-move-btn" data-trio-move="soco"><span class="action-icon">👊</span><b>SOCO</b></button>
-          <button class="move-btn trio-move-btn" data-trio-move="agarrao"><span class="action-icon">🤼</span><b>AGARRÃO</b></button>
-          <button class="move-btn trio-move-btn" data-trio-move="defesa"><span class="action-icon">🛡️</span><b>DEFESA</b></button>
+        <div id="moveControls" class="move-controls-shell">
+          <div id="classicMoveControls" class="move-controls">
+            <button class="move-btn" data-move="cima"><span>⬆</span><b>CIMA</b></button>
+            <button class="move-btn" data-move="baixo"><span>⬇</span><b>BAIXO</b></button>
+            <button class="move-btn" data-move="frente"><span>➜</span><b>FRENTE</b></button>
+          </div>
+          <div id="trioMoveControls" class="move-controls trio-move-controls hidden" aria-label="Escolha sua ação">
+            <button class="move-btn trio-move-btn" type="button" data-trio-move="soco"><span class="action-icon">👊</span><b>SOCO</b></button>
+            <button class="move-btn trio-move-btn" type="button" data-trio-move="agarrao"><span class="action-icon">🤼</span><b>AGARRÃO</b></button>
+            <button class="move-btn trio-move-btn" type="button" data-trio-move="defesa"><span class="action-icon">🛡️</span><b>DEFESA</b></button>
+          </div>
         </div>
         <div id="waiting" class="waiting hidden"><div class="spinner"></div><b>Movimento confirmado!</b><span>Aguardando o adversário...</span></div>
       </div>
@@ -108,6 +110,6 @@
 </div>
 <div id="toast" class="toast"></div>
 <script src="/socket.io/socket.io.js"></script>
-<script src="game.js?v=trio-player2-fix-7"></script>
+<script src="game.js?v=trio-static-controls-8"></script>
 </body>
 </html>
